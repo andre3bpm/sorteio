@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sorteio de Números</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f0f0;
+        }
+
+        .container {
+            text-align: center;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            background-color: #007BFF;
+            color: white;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        #resultado {
+            margin-top: 20px;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        #historico {
+            margin-top: 20px;
+            font-size: 18px;
+        }
+
+        input {
+            margin: 5px;
+            padding: 5px;
+            font-size: 16px;
+        }
+
+        .animacao {
+            animation: girar 1s infinite;
+        }
+
+        @keyframes girar {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Sorteio de Números Aleatórios</h1>
+        <label for="min">Mínimo:</label>
+        <input type="number" id="min" value="1">
+        <label for="max">Máximo:</label>
+        <input type="number" id="max" value="100">
+        <button id="sortear">Sortear Números</button>
+        <p id="resultado"></p>
+        <div id="historico"></div>
+    </div>
+    <script>
+        // Carrega histórico do localStorage (se existir)
+        const historico = JSON.parse(localStorage.getItem('historico') || '[]');
+
+        function renderHistorico() {
+            const histEl = document.getElementById('historico');
+            if (!historico || historico.length === 0) {
+                histEl.innerHTML = '';
+                return;
+            }
+            histEl.innerHTML = `<h2>Histórico de Sorteios</h2><ul>${historico.map(item => `<li>${item}</li>`).join('')}</ul>`;
+        }
+
+        // Fisher–Yates shuffle
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // Gera uma amostra aleatória de `count` números entre min e max sem repetição
+        function getRandomSample(min, max, count) {
+            const range = [];
+            for (let i = min; i <= max; i++) range.push(i);
+            shuffle(range);
+            return range.slice(0, count);
+        }
+
+        const button = document.getElementById('sortear');
+        const resultadoElemento = document.getElementById('resultado');
+
+        // Renderiza histórico ao carregar a página
+        renderHistorico();
+
+        button.addEventListener('click', function() {
+            const min = parseInt(document.getElementById('min').value, 10);
+            const max = parseInt(document.getElementById('max').value, 10);
+
+            // Validações básicas
+            if (isNaN(min) || isNaN(max)) {
+                resultadoElemento.textContent = 'Informe valores numéricos válidos para mínimo e máximo.';
+                return;
+            }
+            if (min > max) {
+                resultadoElemento.textContent = 'O valor mínimo não pode ser maior que o máximo.';
+                return;
+            }
+            const intervalSize = max - min + 1;
+            if (intervalSize < 6) {
+                resultadoElemento.textContent = 'O intervalo deve conter ao menos 6 números distintos.';
+                return;
+            }
+
+            // Desabilita o botão e inicia animação para prevenir múltiplos cliques
+            button.disabled = true;
+            resultadoElemento.classList.add('animacao');
+
+            setTimeout(() => {
+                const numeros = getRandomSample(min, max, 6);
+                const resultado = numeros.join(', ');
+                resultadoElemento.textContent = `Números sorteados: ${resultado}`;
+                resultadoElemento.classList.remove('animacao');
+
+                historico.push(resultado);
+                try { localStorage.setItem('historico', JSON.stringify(historico)); } catch (e) { /* localStorage pode não estar disponível */ }
+                renderHistorico();
+
+                // Reabilita o botão
+                button.disabled = false;
+            }, 2000); // Tempo da animação em milissegundos
+        });
+    </script>
+</body>
+</html>
